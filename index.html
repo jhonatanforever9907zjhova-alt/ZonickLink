@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Enlace Flash • Verificar</title>
+
+<style>
+/* ======= RESET ======= */
+body {
+    margin: 0;
+    background: #0f0f0f;
+    font-family: Arial, sans-serif;
+    color: white;
+    text-align: center;
+}
+
+/* ======= CONTENEDOR PRINCIPAL ======= */
+.container {
+    max-width: 500px;
+    margin: auto;
+    padding: 20px;
+}
+
+/* ======= TARJETA ======= */
+.card {
+    background: #181818;
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 0 20px #00000080;
+}
+
+/* ======= TITULO ======= */
+h1 {
+    font-size: 23px;
+    margin-bottom: 5px;
+    color: #ffffff;
+}
+
+/* ======= ESTADO ======= */
+#status {
+    font-size: 15px;
+    margin-bottom: 12px;
+    color: #ccc;
+}
+
+/* ======= BOTÓN CONTINUAR (ESTILO TPI.LI) ======= */
+.big-btn {
+    width: 100%;
+    padding: 15px;
+    font-size: 20px;
+    font-weight: bold;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    background: linear-gradient(90deg, #ff5f00, #ff9900);
+    transition: 0.2s;
+    margin-top: 10px;
+}
+
+.big-btn:hover {
+    transform: scale(1.04);
+    box-shadow: 0 0 15px #ff8800aa;
+}
+
+/* ===== INFO / PASOS ===== */
+.step {
+    display: none;
+    margin-top: 20px;
+}
+.step.active {
+    display: block;
+}
+
+/* ===== CAPTCHA ===== */
+#captchaBox {
+    margin-top: 15px;
+}
+
+#captchaInput {
+    padding: 10px;
+    width: 80%;
+    font-size: 18px;
+    border-radius: 10px;
+    border: none;
+    text-align: center;
+}
+
+.verify-btn {
+    margin-top: 12px;
+    padding: 12px 20px;
+    font-size: 18px;
+    background: #333;
+    border: none;
+    border-radius: 10px;
+    color: white;
+    cursor: pointer;
+}
+
+.verify-btn:hover {
+    background: #444;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<div class="card">
+
+<h1>Verificación requerida</h1>
+<div id="status">Preparando…</div>
+
+<!-- Paso 1 -->
+<div id="step1" class="step active">
+    <p>Mira el anuncio para continuar.</p>
+    <div id="adbox" style="background:#222;height:160px;border-radius:12px;margin:15px 0;">
+        <br>Cargando anuncio…
+    </div>
+</div>
+
+<!-- Paso 2 -->
+<div id="step2" class="step">
+    <p>Espera <span id="timer"></span> segundos…</p>
+</div>
+
+<!-- Paso 3 -->
+<div id="step3" class="step">
+    <p>Completa el captcha:</p>
+    <div id="captchaBox">
+        <input id="captchaInput" maxlength="4">
+        <br>
+        <button id="verifyBtn" class="verify-btn">Verificar</button>
+    </div>
+    <button id="continueBtn" class="big-btn" style="display:none;">Continuar</button>
+</div>
+
+</div>
+</div>
+
+<script>
+/* ==========================
+      CONFIGURACIONES
+========================== */
+
+// Tiempo que debe esperar el usuario (en segundos)
+const WAIT_TIME = 12;
+
+// URL de destino: se toma automáticamente de ?r= o ?url=
+const params = new URLSearchParams(window.location.search);
+const destUrl = params.get("r") || params.get("url");
+
+/* ==========================
+      CONTROL DE PASOS
+========================== */
+
+const step1 = document.getElementById("step1");
+const step2 = document.getElementById("step2");
+const step3 = document.getElementById("step3");
+const statusBox = document.getElementById("status");
+const timerEl = document.getElementById("timer");
+const continueBtn = document.getElementById("continueBtn");
+
+/* ==========================
+      PASO 1 → PASO 2
+========================== */
+
+function startStep2() {
+    step1.classList.remove("active");
+    step2.classList.add("active");
+    statusBox.textContent = "Cuenta regresiva iniciada…";
+
+    let time = WAIT_TIME;
+    timerEl.textContent = time;
+
+    const countdown = setInterval(() => {
+        time--;
+        timerEl.textContent = time;
+
+        if (time <= 0) {
+            clearInterval(countdown);
+            step2.classList.remove("active");
+            step3.classList.add("active");
+            statusBox.textContent = "Completa el captcha";
+        }
+    }, 1000);
+}
+
+// Si el usuario hace clic en la caja del anuncio → inicia el paso 2
+document.getElementById("adbox").addEventListener("click", () => {
+    if (!destUrl) {
+        statusBox.textContent = "Error: Falta ?r= o ?url=";
+        return;
+    }
+    startStep2();
+}, { once: true });
+
+// Seguridad: si no hace clic, empieza solo después de 5s
+setTimeout(() => {
+    if (step1.classList.contains("active")) {
+        startStep2();
+    }
+}, 5000);
+
+/* ==========================
+            CAPTCHA
+========================== */
+
+let captchaCode = "";
+
+function generateCaptcha() {
+    const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    captchaCode = "";
+    for (let i = 0; i < 4; i++) {
+        captchaCode += letters.charAt(Math.floor(Math.random() * letters.length));
+    }
+    document.getElementById("captchaInput").placeholder = "Escribe: " + captchaCode;
+}
+
+generateCaptcha();
+
+document.getElementById("verifyBtn").addEventListener("click", () => {
+    const input = document.getElementById("captchaInput").value.trim().toUpperCase();
+
+    if (input === captchaCode) {
+        statusBox.textContent = "Captcha correcto";
+        continueBtn.style.display = "block";
+    } else {
+        statusBox.textContent = "Código incorrecto";
+        generateCaptcha();
+        document.getElementById("captchaInput").value = "";
+    }
+});
+
+/* ==========================
+       REDIRECCIÓN FINAL
+========================== */
+
+continueBtn.addEventListener("click", () => {
+    statusBox.textContent = "Redirigiendo…";
+    setTimeout(() => {
+        window.location.href = destUrl;
+    }, 700);
+});
+</script>
+
+</body>
+</html>
